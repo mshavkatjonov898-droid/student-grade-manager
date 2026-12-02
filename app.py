@@ -37,9 +37,12 @@ def index():
                 </tr>
                 {% endfor %}
             </table>
+            <p>Registered Students: {{ len(students) }}</p>
+            <p>Passed Students: {{ passed_students_count }}</p>
+            <p>Failed Students: {{ failed_students_count }}</p>
         </body>
         </html>
-    ''')
+    ''', passed_students_count=sum(1 for student in students if grades.get_status(student['grade']) == "Passed"), failed_students_count=sum(1 for student in students if grades.get_status(student['grade']) == "Failed"))
 
 @app.route('/', methods=['POST'])
 def add_student():
