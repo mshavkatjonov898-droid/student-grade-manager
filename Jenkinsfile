@@ -26,16 +26,20 @@ pipeline {
         stage('Test') {
             steps {
                 sh '''
-                    docker run --rm \
-                      -v "$WORKSPACE:/app:ro" \
-                      -w /app \
-                      python:3.12-slim \
-                      sh -c '
+                    CID=$(docker create -w /app python:3.12-slim sh -c '
                         pip install --no-cache-dir pytest -r requirements.txt &&
                         PYTHONPYCACHEPREFIX=/tmp/pycache python -m py_compile app.py grades.py test_grades.py &&
                         python -m pytest -v -p no:cacheprovider &&
                         python -c "from app import app; assert app.test_client().get(chr(47)).status_code == 200"
-                      '
+                    ')
+
+                    docker cp "$WORKSPACE/." "$CID:/app"
+
+                    set +e
+                    docker start -a "$CID"
+                    RC=$?
+                    docker rm -f "$CID" >/dev/null
+                    exit $RC
                 '''
             }
         }
